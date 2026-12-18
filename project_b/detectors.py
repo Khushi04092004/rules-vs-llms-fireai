@@ -10,6 +10,12 @@ def rule_detector(df:pd.DataFrame,required_columns:list[str]|None=None)->pd.Data
     findings=[]; required_columns=required_columns or REQUIRED
     for c in [c for c in required_columns if _col(df,c) is None]: findings.append({"row":None,"check":"schema_missing_column","column":c,"detail":f"Required column {c!r} is missing"})
     created,closed=_col(df,"created_date"),_col(df,"closed_date")
+    for date_name,date_col in (("created_date",created),("closed_date",closed)):
+        if date_col:
+            parsed=pd.to_datetime(df[date_col],errors="coerce",utc=True)
+            invalid=df[date_col].notna() & parsed.isna()
+            for i in df.index[invalid]:
+                findings.append({"row":str(i),"check":"date_parse_failure","column":str(date_col),"detail":f"{date_name} value cannot be parsed as a timestamp"})
     if created and closed:
         a=pd.to_datetime(df[created],errors="coerce",utc=True); b=pd.to_datetime(df[closed],errors="coerce",utc=True)
         for i in df.index[a.notna()&b.notna()&(b<a)]: findings.append({"row":str(i),"check":"closed_before_created","column":str(closed),"detail":"Closed date precedes created date"})
