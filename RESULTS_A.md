@@ -16,7 +16,7 @@ The deterministic engine covers the two requested financial years, old/new slab 
 
 ## Required experiments still outstanding
 
-- Build at least 200 independently expected test cases covering both regimes and all thresholds.
+- The repository now includes 400 generated tax regression cases (100 taxable-income targets × 2 financial years × 2 regimes) checked against a separate test oracle. These are engineering regression cases, not 30 official-calculator validations.
 - Run at least 30 representative cases through the official Income Tax Department calculator and save evidence.
 - Create 50 natural-language prompts (Hinglish, incomplete, contradictory) and measure parse/clarification quality.
 - Repeat the same inputs 10 times for LLM determinism; measure latency and actual free-tier usage/cost.
