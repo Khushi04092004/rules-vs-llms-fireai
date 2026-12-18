@@ -32,7 +32,7 @@ def parse_salary_description(text:str,*,use_llm:bool=False)->dict[str,Any]:
         value=_money_after(lower,labels)
         if value is not None: facts[field]=value
     has_nonmetro=("non-metro" in lower or "non metro" in lower)
-    has_metro=bool(re.search(r"\bmetro\b",lower))
+    has_metro=bool(re.search(r"(?<!non-)\bmetro\b",lower))
     if has_nonmetro and has_metro: contradictions.append("City type is described as both metro and non-metro.")
     elif has_nonmetro: facts["city_type"]="non_metro"
     elif has_metro: facts["city_type"]="metro"
