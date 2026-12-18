@@ -43,7 +43,7 @@ def test_regime_comparison_returns_trace():
     assert result["old"]["trace"]
 
 def test_new_regime_marginal_relief_just_above_12_lakh():
-    data = base(financial_year="2025-26", basic_salary=1275001)
+    data = base(financial_year="2025-26", basic_salary=1275010)
     result = calculate_tax(data, "new")
     assert result.taxable_income == 1200010
     assert result.slab_tax - result.rebate_87a <= result.taxable_income - 1200000
