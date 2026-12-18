@@ -26,7 +26,7 @@ def rule_detector(df:pd.DataFrame,required_columns:list[str]|None=None)->pd.Data
         if col and not pd.api.types.is_numeric_dtype(df[col]):
             raw=df[col].dropna().astype(str)
             if len(raw):
-                parsed=pd.to_numeric(raw.str.replace(r"[^0-9.\\-]","",regex=True),errors="coerce")
+                parsed=pd.to_numeric(raw.str.replace(r"[^0-9.-]","",regex=True),errors="coerce")
                 if float(parsed.notna().mean())>=.95:
                     findings.append({"row":None,"check":"numeric_type_changed","column":str(col),"detail":"Numeric-looking values are stored as strings; verify schema/type contract"})
     for name in ("descriptor","resolution_description"):
@@ -43,7 +43,7 @@ def rule_detector(df:pd.DataFrame,required_columns:list[str]|None=None)->pd.Data
     if zipc and borough:
         # Broad ZIP3-to-borough consistency rules; ZIP geography has exceptions,
         # so this is a review flag rather than a legal/geographic assertion.
-        zip3=df[zipc].astype("string").str.extract(r"^(\\d{3})")[0]
+        zip3=df[zipc].astype("string").str.extract(r"^(\d{3})")[0]
         allowed={"MANHATTAN":{"100","101","102"},"BRONX":{"104"},"BROOKLYN":{"112"},"STATEN ISLAND":{"103"},"QUEENS":{"110","111","113","114","116"}}
         all_prefixes=set().union(*allowed.values())
         for i in df.index[zip3.notna()]:
