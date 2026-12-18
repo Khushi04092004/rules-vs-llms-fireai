@@ -18,7 +18,7 @@ The deterministic engine covers the two requested financial years, old/new slab 
 
 - The repository includes 400 generated slab-tax regression cases (100 gross-salary targets × 2 financial years × 2 regimes) checked against an independently stated slab schedule. These validate slab arithmetic and standard-deduction handling only; they do not establish end-to-end rupee accuracy or replace the required 30 official-calculator validations.
 - Run at least 30 representative cases through the official Income Tax Department calculator and save evidence.
-- Create 50 natural-language prompts (Hinglish, incomplete, contradictory) and measure parse/clarification quality.
+- The fixed 50-prompt corpus is stored in `project_a/prompts.py` and checked by `tests/test_prompt_corpus.py`. Parser accuracy/clarification quality has not yet been scored against a human-labeled gold set.
 - Repeat the same inputs 10 times for LLM determinism; measure latency and actual free-tier usage/cost.
 - Record FY 2025-26 change effort and silent failures from real controlled runs.
 
