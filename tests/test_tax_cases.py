@@ -1,4 +1,4 @@
-"""200 deterministic reference cases: 50 incomes x 2 regimes x 2 financial years.
+"""400 deterministic reference cases: 100 incomes x 2 regimes x 2 financial years.
 
 The oracle below is intentionally separate from the production tax-engine functions.
 These are engineering regression expectations, not official-calculator validations.
