@@ -33,7 +33,7 @@ def inject_corruption(df:pd.DataFrame,corruption:str,seed:int=7,rate:float=.05)-
             values=out[agency].dropna().unique()
             if len(values):
                 chosen=rng.choice(list(values)); rows=out.index[out[agency]==chosen]; out.loc[rows[:max(1,int(len(rows)*rate))],target]=pd.NA
-    elif corruption=="closed_before_created" and created and closed: out.loc[idx,closed]=pd.to_datetime(out.loc[idx,created],errors="coerce",utc=True)-pd.Timedelta(days=1)
+    elif corruption=="closed_before_created" and created and closed:\n        bad_dates=pd.to_datetime(out.loc[idx,created],errors="coerce",utc=True)-pd.Timedelta(days=1)\n        out.loc[idx,closed]=bad_dates.dt.strftime("%Y-%m-%dT%H:%M:%S%z").astype("string")
     elif corruption=="zip_borough_mismatch":
         zipc=find("incident_zip")
         if zipc: out.loc[idx,zipc]="00000"
