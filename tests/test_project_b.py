@@ -20,3 +20,8 @@ def test_statistics_find_duplicates_and_null_spike():
  found=set(statistical_detector(df)["check"]); assert {"exact_duplicate","high_null_rate"}<=found
 def test_invalid_rate_rejected():
  with pytest.raises(ValueError): inject_corruption(sample(),"pii_in_text",rate=0)
+
+def test_rules_detect_unparseable_dates():
+ df=sample(); df.loc[2,"created_date"]="not-a-date"
+ found=rule_detector(df)
+ assert ((found["check"]=="date_parse_failure") & (found["row"]=="2")).any()
