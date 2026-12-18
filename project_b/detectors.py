@@ -13,10 +13,22 @@ def rule_detector(df:pd.DataFrame,required_columns:list[str]|None=None)->pd.Data
     if created and closed:
         a=pd.to_datetime(df[created],errors="coerce",utc=True); b=pd.to_datetime(df[closed],errors="coerce",utc=True)
         for i in df.index[a.notna()&b.notna()&(b<a)]: findings.append({"row":str(i),"check":"closed_before_created","column":str(closed),"detail":"Closed date precedes created date"})
+    # Detect both impossible global ranges and the characteristic NYC axis swap.
     lat,lon=_col(df,"latitude"),_col(df,"longitude")
     if lat and lon:
         a=pd.to_numeric(df[lat],errors="coerce"); b=pd.to_numeric(df[lon],errors="coerce")
-        for i in df.index[((a.abs()>90)|(b.abs()>180)).fillna(False)]: findings.append({"row":str(i),"check":"coordinate_range","column":f"{lat}/{lon}","detail":"Latitude/longitude outside valid geographic bounds"})
+        invalid=((a.abs()>90)|(b.abs()>180)).fillna(False)
+        nyc_swapped=a.between(-75,-72)&b.between(40,42)
+        for i in df.index[invalid|nyc_swapped]: findings.append({"row":str(i),"check":"coordinate_range_or_swap","column":f"{lat}/{lon}","detail":"Coordinates are out of global bounds or match the NYC latitude/longitude-swapped pattern"})
+    # Detect numeric fields that arrive as strings and cannot be parsed consistently.
+    for name in ("latitude","longitude","incident_zip"):
+        col=_col(df,name)
+        if col and not pd.api.types.is_numeric_dtype(df[col]):
+            raw=df[col].dropna().astype(str)
+            if len(raw):
+                parsed=pd.to_numeric(raw.str.replace(r"[^0-9.\\-]","",regex=True),errors="coerce")
+                if float(parsed.notna().mean())>=.95:
+                    findings.append({"row":None,"check":"numeric_type_changed","column":str(col),"detail":"Numeric-looking values are stored as strings; verify schema/type contract"})
     for name in ("descriptor","resolution_description"):
         col=_col(df,name)
         if col:
@@ -27,6 +39,21 @@ def rule_detector(df:pd.DataFrame,required_columns:list[str]|None=None)->pd.Data
         closed_mask=df[status].astype("string").str.contains("closed",case=False,na=False)
         open_text=df[resolution].astype("string").str.contains(r"\b(unresolved|still open|not resolved)\b",case=False,na=False)
         for i in df.index[closed_mask&open_text]: findings.append({"row":str(i),"check":"resolution_status_contradiction","column":str(resolution),"detail":"Status is Closed but resolution text says unresolved/open"})
+    zipc,borough=_col(df,"incident_zip"),_col(df,"borough")
+    if zipc and borough:
+        # Broad ZIP3-to-borough consistency rules; ZIP geography has exceptions,
+        # so this is a review flag rather than a legal/geographic assertion.
+        zip3=df[zipc].astype("string").str.extract(r"^(\\d{3})")[0]
+        expected={"MANHATTAN":{"100"},"BRONX":{"104"},"BROOKLYN":{"112"},"STATEN ISLAND":{"103"}}
+        for borough_name,prefixes in expected.items():
+            mask=df[borough].astype("string").str.upper().eq(borough_name)&zip3.isin(prefixes)
+            for i in df.index[mask]: pass
+        known={"MANHATTAN":{"100"},"BRONX":{"104"},"BROOKLYN":{"112"},"STATEN ISLAND":{"103"}}
+        for i in df.index[zip3.notna()]:
+            b=str(df.at[i,borough]).upper() if pd.notna(df.at[i,borough]) else ""
+            z=str(zip3.at[i])
+            if b in known and z in {"103","104","112"} and z not in known[b]:
+                findings.append({"row":str(i),"check":"zip_borough_mismatch","column":str(zipc),"detail":"ZIP3 prefix conflicts with broad borough mapping; verify against authoritative ZIP reference"})
     complaint,desc=_col(df,"complaint_type"),_col(df,"descriptor")
     if complaint and desc:
         for i,(a,b) in df[[complaint,desc]].dropna().iterrows():
@@ -37,6 +64,13 @@ def statistical_detector(df:pd.DataFrame,null_spike_threshold:float=.30)->pd.Dat
     for col in df.columns:
         rate=float(df[col].isna().mean()) if len(df) else 0.0
         if rate>=null_spike_threshold: findings.append({"check":"high_null_rate","column":str(col),"value":rate,"detail":f"Null rate {rate:.1%} meets/exceeds {null_spike_threshold:.0%}"})
+    agency=_col(df,"agency")
+    if agency:
+        for col in df.columns:
+            if col==agency: continue
+            rates=df.assign(_null=df[col].isna()).groupby(agency,dropna=True)["_null"].mean()
+            for name,value in rates.items():
+                if value>=null_spike_threshold: findings.append({"check":"agency_null_spike","column":str(col),"value":float(value),"detail":f"Agency {name} has {value:.1%} nulls in this batch"})
     for col in df.select_dtypes(include="number").columns:
         s=df[col].dropna()
         if len(s)>=20:
