@@ -41,3 +41,15 @@ def test_regime_comparison_returns_trace():
     result = compare_regimes(base())
     assert result["recommended_regime"] in {"old","new"}
     assert result["old"]["trace"]
+
+def test_new_regime_marginal_relief_just_above_12_lakh():
+    data = base(financial_year="2025-26", basic_salary=1275001)
+    result = calculate_tax(data, "new")
+    assert result.taxable_income == 1200010
+    assert result.slab_tax - result.rebate_87a <= result.taxable_income - 1200000
+
+def test_old_regime_age_based_basic_exemption():
+    data = base(basic_salary=300000, age_category="60_to_79")
+    result = calculate_tax(data, "old")
+    assert result.taxable_income == 250000
+    assert result.slab_tax == 0
