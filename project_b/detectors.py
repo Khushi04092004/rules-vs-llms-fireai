@@ -3,7 +3,7 @@ from __future__ import annotations
 import os,re,json
 import pandas as pd
 from rapidfuzz import fuzz
-PII_RE=re.compile(r"(?i)([\\w.+-]+@[\\w.-]+\\.[a-z]{2,}|\\b(?:\\+?1[-. ]?)?\\(?\\d{3}\\)?[-. ]?\\d{3}[-. ]?\\d{4}\\b)")
+PII_RE=re.compile(r"(?i)([\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b)")
 REQUIRED=["created_date","complaint_type","descriptor","status"]
 def _col(df,name): return {str(c).lower():c for c in df.columns}.get(name.lower())
 def rule_detector(df:pd.DataFrame,required_columns:list[str]|None=None)->pd.DataFrame:
@@ -25,7 +25,7 @@ def rule_detector(df:pd.DataFrame,required_columns:list[str]|None=None)->pd.Data
     status,resolution=_col(df,"status"),_col(df,"resolution_description")
     if status and resolution:
         closed_mask=df[status].astype("string").str.contains("closed",case=False,na=False)
-        open_text=df[resolution].astype("string").str.contains(r"\\b(unresolved|still open|not resolved)\\b",case=False,na=False)
+        open_text=df[resolution].astype("string").str.contains(r"\b(unresolved|still open|not resolved)\b",case=False,na=False)
         for i in df.index[closed_mask&open_text]: findings.append({"row":str(i),"check":"resolution_status_contradiction","column":str(resolution),"detail":"Status is Closed but resolution text says unresolved/open"})
     complaint,desc=_col(df,"complaint_type"),_col(df,"descriptor")
     if complaint and desc:
