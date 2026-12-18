@@ -23,6 +23,7 @@ class SalaryInput:
     parents_senior: bool = False
     self_occupied_home_loan_interest: float = 0.0
     age_category: Literal["below_60", "60_to_79", "80_plus"] = "below_60"
+    resident_individual: bool = True
     other_income: float = 0.0
     notes: tuple[str, ...] = field(default_factory=tuple)
 
