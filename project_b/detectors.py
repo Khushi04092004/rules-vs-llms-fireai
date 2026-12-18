@@ -43,7 +43,7 @@ def rule_detector(df:pd.DataFrame,required_columns:list[str]|None=None)->pd.Data
     status,resolution=_col(df,"status"),_col(df,"resolution_description")
     if status and resolution:
         closed_mask=df[status].astype("string").str.contains("closed",case=False,na=False)
-        open_text=df[resolution].astype("string").str.contains(r"\b(unresolved|still open|not resolved)\b",case=False,na=False)
+        open_text=df[resolution].astype("string").str.contains(r"\b(?:unresolved|still open|not resolved)\b",case=False,na=False)
         for i in df.index[closed_mask&open_text]: findings.append({"row":str(i),"check":"resolution_status_contradiction","column":str(resolution),"detail":"Status is Closed but resolution text says unresolved/open"})
     zipc,borough=_col(df,"incident_zip"),_col(df,"borough")
     if zipc and borough:
