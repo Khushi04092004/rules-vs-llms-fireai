@@ -16,7 +16,7 @@ def parse_salary_description(text:str,*,use_llm:bool=False)->dict[str,Any]:
         facts=extract_salary_facts(text)
         questions=facts.pop("clarification_questions",[])
         return {"facts":facts,"clarification_questions":questions,"parser":"gemini"}
-    lower=text.lower(); facts={}
+    lower=text.lower(); facts={}; contradictions=[]
     year=re.search(r"fy\s*(2024\s*[-/]\s*25|2025\s*[-/]\s*26)",lower)
     if year: facts["financial_year"]=re.sub(r"\s","",year.group(1)).replace("/","-")
     for field,labels in {
@@ -31,14 +31,20 @@ def parse_salary_description(text:str,*,use_llm:bool=False)->dict[str,Any]:
     }.items():
         value=_money_after(lower,labels)
         if value is not None: facts[field]=value
-    if "metro" in lower: facts["city_type"]="metro"
-    elif "non-metro" in lower or "non metro" in lower: facts["city_type"]="non_metro"
+    has_nonmetro=("non-metro" in lower or "non metro" in lower)
+    has_metro=bool(re.search(r"\bmetro\b",lower))
+    if has_nonmetro and has_metro: contradictions.append("City type is described as both metro and non-metro.")
+    elif has_nonmetro: facts["city_type"]="non_metro"
+    elif has_metro: facts["city_type"]="metro"
     if "senior citizen parent" in lower or "senior parents" in lower: facts["parents_senior"]=True
     if "i am senior" in lower or "senior citizen" in lower: facts["age_category"]="60_to_79"
     if "80 years" in lower or "80+" in lower: facts["age_category"]="80_plus"
     if "new regime" in lower: facts["requested_regime"]="new"
     elif "old regime" in lower: facts["requested_regime"]="old"
-    questions=[]
+    questions=list(contradictions)
+    if re.search(r"rent.{0,30}(?:per month|monthly)|monthly rent",lower):
+        facts.pop("rent_paid",None)
+        questions.append("Is the rent amount monthly or annual? Please provide the annual rent paid for the financial year.")
     if "financial_year" not in facts: questions.append("Which financial year should I use: FY 2024-25 or FY 2025-26?")
     if "basic_salary" not in facts: questions.append("What is your annual basic salary?")
     if facts.get("hra_received",0)>0 and facts.get("rent_paid",0)>0 and "city_type" not in facts: questions.append("Do you live in a metro or non-metro city?")
