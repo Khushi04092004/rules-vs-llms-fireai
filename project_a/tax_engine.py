@@ -37,7 +37,7 @@ def _surcharge_rate(income:int,regime:Regime)->float:
     if income<=20_000_000:return .15
     if income<=50_000_000:return .25
     return .25 if regime=="new" else .37
-def _tax_with_surcharge(income:int,base_tax:float,regime:Regime)->tuple[float,float]:
+def _tax_with_surcharge(income:int,base_tax:float,regime:Regime,slabs:list[tuple[float,float]])->tuple[float,float]:
     rate=_surcharge_rate(income,regime); surcharge=base_tax*rate
     # Marginal relief at each surcharge threshold. Compare tax+surcharge with
     # tax at the threshold plus only the income exceeding that threshold.
@@ -45,7 +45,7 @@ def _tax_with_surcharge(income:int,base_tax:float,regime:Regime)->tuple[float,fl
     if regime=="new": thresholds=thresholds[:3]
     for threshold in thresholds:
         if income>threshold:
-            base_at_threshold=_slab_tax(threshold,NEW_SLABS["2025-26"] if regime=="new" else OLD_SLABS["below_60"])
+            base_at_threshold=_slab_tax(threshold,slabs)
             rate_at_threshold=_surcharge_rate(threshold,regime)
             ceiling=base_at_threshold*(1+rate_at_threshold)+(income-threshold)
             if base_tax+surcharge>ceiling: surcharge=max(0,ceiling-base_tax)
@@ -84,7 +84,7 @@ def calculate_tax(data:SalaryInput,regime:Regime)->TaxResult:
         # Statutory marginal relief: tax after rebate cannot exceed excess income.
         rebate=min(slab,rebate_cap,max(0,slab-(taxable-rebate_limit)))
     after_rebate=max(0,slab-rebate)
-    surcharge,surcharge_rate=_tax_with_surcharge(taxable,after_rebate,regime)
+    surcharge,surcharge_rate=_tax_with_surcharge(taxable,after_rebate,regime,slabs)
     cess=(after_rebate+surcharge)*.04
     total=_round10(after_rebate+surcharge+cess)
     trace.extend([
