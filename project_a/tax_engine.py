@@ -43,13 +43,13 @@ def _tax_with_surcharge(income:int,base_tax:float,regime:Regime,slabs:list[tuple
     # tax at the threshold plus only the income exceeding that threshold.
     thresholds=[5_000_000,10_000_000,20_000_000,50_000_000]
     if regime=="new": thresholds=thresholds[:3]
-    for threshold in thresholds:
-        if income>threshold:
-            base_at_threshold=_slab_tax(threshold,slabs)
-            rate_at_threshold=_surcharge_rate(threshold,regime)
-            ceiling=base_at_threshold*(1+rate_at_threshold)+(income-threshold)
-            if base_tax+surcharge>ceiling: surcharge=max(0,ceiling-base_tax)
-            break
+    applicable=[threshold for threshold in thresholds if income>threshold]
+    if applicable:
+        threshold=max(applicable)
+        base_at_threshold=_slab_tax(threshold,slabs)
+        rate_at_threshold=_surcharge_rate(threshold,regime)
+        ceiling=base_at_threshold*(1+rate_at_threshold)+(income-threshold)
+        if base_tax+surcharge>ceiling: surcharge=max(0,ceiling-base_tax)
     return surcharge,rate
 def calculate_tax(data:SalaryInput,regime:Regime)->TaxResult:
     data.validate(); fy=data.financial_year
