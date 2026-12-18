@@ -1,0 +1,59 @@
+name: Gemini NYC 311 evaluation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gemini-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: gemini-2.5-flash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Verify API secret is configured
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::GEMINI_API_KEY repository secret is missing."
+            exit 1
+          fi
+      - name: Install project
+        run: pip install -e .
+      - name: Download reproducible 2023 sample
+        run: |
+          python - <<'PY'
+          import requests
+          import pandas as pd
+          from pathlib import Path
+          url = "https://data.cityofnewyork.us/resource/erm2-nwe9.json"
+          params = {
+              "$where": "created_date >= '2023-01-01T00:00:00' AND created_date < '2024-01-01T00:00:00'",
+              "$limit": 10000,
+              "$order": "created_date,unique_key"
+          }
+          response = requests.get(url, params=params, timeout=120)
+          response.raise_for_status()
+          rows = response.json()
+          if not rows:
+              raise SystemExit("NYC Open Data returned no sample rows")
+          Path("data").mkdir(exist_ok=True)
+          pd.DataFrame(rows).to_csv("data/nyc_311_2023_sample_10000.csv", index=False)
+          print(f"Downloaded {len(rows)} chronological sample records.")
+          PY
+      - name: Run Gemini-assisted hybrid review
+        run: |
+          python scripts/run_project_b.py --input data/nyc_311_2023_sample_10000.csv --llm --output results/gemini_nyc_311_evaluation.json
+      - name: Upload evaluation output
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-nyc311-evaluation
+          path: results/gemini_nyc_311_evaluation.json
+          retention-days: 30
