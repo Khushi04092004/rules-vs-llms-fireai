@@ -1,12 +1,13 @@
-# AI Usage Disclosure
+# AI usage note
 
-## Tools
-- ChatGPT: project planning, code drafting, test-design assistance, and documentation.
-- Gemini: not yet used. No API key was supplied; Gemini-backed implementations are configured but must not be reported as executed.
-- Human review: candidate must inspect, run, understand, and be able to modify every submitted line.
+AI assistance was used to help scaffold code, tests, documentation, and the comparison architecture. The developer must review and understand all submitted code.
 
-## Mistake caught
-An early integration assumption treated a GitHub repository URL as proof that the connected account could access it. A repository API check returned 404 until repository access was explicitly configured. The issue was resolved by checking actual repository listing and push permissions.
+- ChatGPT: project planning, Python implementation assistance, test-case design, documentation, and code review.
+- GitHub integration: repository file creation and updates.
+- Gemini: not used for measured results; no Gemini API key was available during implementation.
 
-## Integrity
-No benchmark results, tax-calculator verifications, or model outputs are fabricated. Record any further AI-generated mistakes and how they were caught during implementation and testing.
+## Example of an AI mistake caught during review
+
+An early Project B detector regular expression was over-escaped, so email/phone matching would not work as intended. Reviewing the generated source exposed the issue; the expression was corrected and regression tests were added. This is why generated code is treated as a draft and verified with tests.
+
+No AI-generated benchmark numbers, official-calculator validations, dataset counts, or model responses are represented as measured facts.
