@@ -1,15 +1,17 @@
 # Rules vs LLMs — Fire AI Take-Home
 
-A reproducible research project comparing deterministic rules, query-time LLM reasoning, and LLM-compiled rules for Indian salary-tax calculations, plus rule/statistical/LLM data-quality checks on NYC 311 requests.
+A reproducible research project comparing deterministic rules, query-time LLM reasoning, and LLM-compiled rules for Indian salary-tax calculations, alongside rule/statistical/LLM data-quality checks on NYC 311 service requests.
 
-> **Implementation status:** deterministic tests pass on GitHub Actions. The reproducible NYC 311 sample benchmark also completed successfully on GitHub Actions using 10,000 records from calendar year 2023. This is an initial chronological sample, not a full-year or statistically representative benchmark. Gemini-backed evaluation and official tax-calculator validation remain pending; no unrun measurements or unverified legal cases are presented as results.
+> **Current status:** The deterministic test suite and reproducible NYC 311 sample benchmark pass on GitHub Actions. The Gemini-assisted NYC 311 evaluation has also completed successfully on a 10,000-record calendar-year 2023 sample using `gemini-2.5-flash`. Results and limitations are reported separately; the sample is chronological rather than random or statistically representative.
 
-## Scope
-- Project A: salary-only tax engine for FY 2024-25 (AY 2025-26) and FY 2025-26 (AY 2026-27), explicit input validation, rule trace, test harness, and Gemini adapters.
-- Project B: NYC 311 profiling interface, controlled corruption injection, declarative/statistical/LLM detector interfaces, and hybrid orchestration.
-- Reports distinguish measured results, estimates, and not-yet-run experiments.
+## Project scope
+
+- **Project A — Indian salary-tax rules vs LLMs:** salary-only tax computation for FY 2024-25 (AY 2025-26) and FY 2025-26 (AY 2026-27), with explicit input validation, calculation traces, tests, and Gemini adapters.
+- **Project B — NYC 311 data quality:** dataset profiling, controlled corruption injection, deterministic and statistical detectors, optional Gemini review, and hybrid orchestration.
+- Reports distinguish measured outputs from unrun experiments and validation still required.
 
 ## Quick start
+
 Python 3.10+ recommended.
 
 ```bash
@@ -21,32 +23,65 @@ python -m pytest
 python scripts/run_all.py
 ```
 
-No API key is needed for deterministic tests. Gemini-backed paths fail closed with a clear configuration error when the key is absent. Never commit `.env`.
+No API key is needed for deterministic tests. Gemini-backed paths require `GEMINI_API_KEY`; do not commit `.env` or expose the key in source code.
 
-## Data
-Download the official calendar-year 2023 extract with `python scripts/download_nyc_311.py`. It streams pages into `data/nyc_311_2023.csv` rather than keeping the full response in memory. Profile it with `python scripts/profile_nyc_311.py --input data/nyc_311_2023.csv`. The dataset is intentionally not committed. The source is NYC Open Data dataset `erm2-nwe9`; the dataset is updated over time, so record the extraction date alongside any reported profile.
+## Project B: NYC 311 data and evaluation
 
-Run the data-quality pipeline with `python scripts/run_project_b.py --input data/nyc_311_2023.csv`. Add `--llm` only when `GEMINI_API_KEY` is configured.
+The project uses NYC Open Data dataset `erm2-nwe9`. Download the calendar-year 2023 extract with:
 
-### Gemini-assisted evaluation (manual, API-key required)
-A separate [Gemini NYC 311 evaluation workflow](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/workflows/gemini-nyc311-evaluation.yml) is available under **Actions**. Add the repository Actions secret named `GEMINI_API_KEY`, open that workflow, choose **Run workflow**, and start it on `main`. It downloads the same reproducible 10,000-record sample, runs the hybrid pipeline with Gemini review enabled (up to 25 candidate records), and uploads the JSON output as an artifact. The workflow is manual so API usage is not triggered on every push. A configured secret is not evidence of a successful LLM run; report Gemini results only after the workflow completes successfully and its artifact is inspected.
+```bash
+python scripts/download_nyc_311.py
+python scripts/profile_nyc_311.py --input data/nyc_311_2023.csv
+python scripts/run_project_b.py --input data/nyc_311_2023.csv
+```
 
-### Reproducible GitHub Actions sample benchmark
-The workflow [NYC 311 sample benchmark](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/workflows/nyc311-sample.yml) downloads 10,000 records from calendar year 2023, profiles them, runs the hybrid rule/statistical checks, and uploads JSON outputs as a workflow artifact.
+The dataset is not committed. The GitHub Actions evaluation uses a reproducible **earliest-chronological sample of 10,000 records**, ordered by creation date and unique key.
 
-- Successful run: [view benchmark run](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/runs/50352362913)
-- Artifact: [download sample benchmark outputs](https://api.github.com/repos/Khushi04092004/rules-vs-llms-fireai/actions/artifacts/17252026189/zip)
-- Automated tests: [view successful test run](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/runs/50352362985)
+### Measured Gemini evaluation
 
-The 10,000 records are an earliest-chronological sample ordered by creation date and unique key. It is useful as a reproducible smoke-test and initial profile, but must not be interpreted as a random sample, a full-year benchmark, or evidence of production detection performance. The artifact is retained by GitHub Actions for a limited period.
+The [Gemini NYC 311 evaluation workflow](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/workflows/gemini-nyc311-evaluation.yml) completed successfully on 18 December 2026.
 
-## Important limitations
-- This is an engineering research implementation, not tax advice.
-- Tax computations must be validated against the official Income Tax Department calculator before being described as rupee-exact. Any unsupported/ambiguous deduction is rejected or marked for clarification rather than silently guessed.
-- Thirty official tax-calculator case comparisons have not yet been completed.
-- Gemini evaluation, LLM latency/cost measurements, and LLM-vs-rule comparisons require a configured API key and have not yet been run.
-- Project B's current CI benchmark covers only the 10,000-record chronological sample. Full-year profiling and measured false-positive/false-negative rates require a complete dataset and labelled ground truth.
-- Project B schema fields vary by NYC 311 export version; profile the downloaded file before mapping columns.
+- [Successful workflow run and logs](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/runs/50356313903)
+- [Download Gemini evaluation JSON artifact](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/runs/50356313903/artifacts/17253687496)
+- Model configured: `gemini-2.5-flash`
+- Input: 10,000 chronological NYC 311 records, 44 columns
+- Profile checks: 0 exact duplicate rows; 0 unparseable created dates; 0 unparseable closed dates; 0 closed-before-created cases; 0 latitude or longitude range violations.
+- Deterministic rule detector output: 751 findings (374 resolution/status contradictions, 196 complaint/descriptor mismatches, 179 possible PII matches, and 2 ZIP/borough mismatches).
+- Statistical detector output: 7,560 findings/candidates (7,381 possible near-duplicate candidates, 161 agency-level null spikes, 11 high-null-rate columns, and 7 numeric-tail outliers).
+- Gemini review status: completed; 4 records were flagged as two possible near-duplicate pairs. These are **review candidates**, not confirmed duplicate records or ground-truth errors.
 
-## Deliverables
-See `RESULTS_A.md`, `RESULTS_B.md`, `DECISION_MATRIX.md`, and `AI_USAGE.md`.
+The counts above are raw detector outputs, not accuracy scores. Overlapping findings may refer to the same record or underlying issue. No precision, recall, F1, false-positive rate, or false-negative rate is claimed because this sample does not have independently labelled ground truth. Gemini review was limited to the candidate records passed to the LLM by the pipeline; it is not a full manual review of all 10,000 records.
+
+The artifact is retained by GitHub Actions for a limited period. To reproduce the Gemini run, add a repository Actions secret named `GEMINI_API_KEY`, open the [Gemini evaluation workflow](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/workflows/gemini-nyc311-evaluation.yml), select **Run workflow**, and run it on `main`. The workflow downloads the same 10,000-record sample, executes the hybrid pipeline with Gemini review enabled, and uploads the JSON output. The workflow is manual to avoid API usage on every push.
+
+### Reproducible non-LLM sample benchmark
+
+The [NYC 311 sample benchmark workflow](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/workflows/nyc311-sample.yml) downloads the same 10,000-record chronological sample, profiles it, runs the hybrid rule/statistical checks, and uploads JSON outputs.
+
+- [Successful sample benchmark run](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/runs/50352362913)
+- [Sample benchmark artifact](https://api.github.com/repos/Khushi04092004/rules-vs-llms-fireai/actions/artifacts/17252026189/zip)
+- [Automated test run](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/runs/50353067742)
+
+This sample is a reproducible smoke test and initial profile. It must not be interpreted as a random sample, a full-year benchmark, or evidence of production detection performance. NYC Open Data can change over time, so record the extraction date when generating a new dataset.
+
+## Project A: tax engine
+
+The tax engine is intentionally scoped to supported salary-only resident cases and exposes its calculation trace and validation errors. Unsupported or ambiguous deductions should be rejected or clarified rather than silently assumed.
+
+**Important:** this is an engineering research implementation, not tax advice. Computations must be checked against the official Income Tax Department calculator before being described as rupee-exact. Thirty official calculator case comparisons have not yet been completed, and statutory/legal coverage has not been independently certified.
+
+## Limitations and next validation steps
+
+- Project A currently covers a limited salary-only scenario set; broader income sources, deductions, edge cases, and statutory interpretations need further validation.
+- Thirty official Income Tax Department calculator comparisons remain outstanding.
+- The NYC 311 evaluation covers only the 10,000-record chronological sample, not the complete calendar year.
+- Detector findings are not labelled ground truth. A manually labelled evaluation set is needed to measure precision, recall, F1, and false-alarm rates.
+- LLM latency, token usage, and API cost have not been benchmarked systematically.
+- NYC 311 schema fields can vary across exports; profile each downloaded file before relying on column mappings.
+
+## Repository reports
+
+- `RESULTS_A.md` — Project A results and validation status.
+- `RESULTS_B.md` — Project B data profile and benchmark results.
+- `DECISION_MATRIX.md` — comparison and decision framework.
+- `AI_USAGE.md` — AI tool usage and disclosure.
