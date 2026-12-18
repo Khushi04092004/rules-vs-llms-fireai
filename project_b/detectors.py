@@ -44,15 +44,12 @@ def rule_detector(df:pd.DataFrame,required_columns:list[str]|None=None)->pd.Data
         # Broad ZIP3-to-borough consistency rules; ZIP geography has exceptions,
         # so this is a review flag rather than a legal/geographic assertion.
         zip3=df[zipc].astype("string").str.extract(r"^(\\d{3})")[0]
-        expected={"MANHATTAN":{"100"},"BRONX":{"104"},"BROOKLYN":{"112"},"STATEN ISLAND":{"103"}}
-        for borough_name,prefixes in expected.items():
-            mask=df[borough].astype("string").str.upper().eq(borough_name)&zip3.isin(prefixes)
-            for i in df.index[mask]: pass
-        known={"MANHATTAN":{"100"},"BRONX":{"104"},"BROOKLYN":{"112"},"STATEN ISLAND":{"103"}}
+        allowed={"MANHATTAN":{"100","101","102"},"BRONX":{"104"},"BROOKLYN":{"112"},"STATEN ISLAND":{"103"},"QUEENS":{"110","111","113","114","116"}}
+        all_prefixes=set().union(*allowed.values())
         for i in df.index[zip3.notna()]:
             b=str(df.at[i,borough]).upper() if pd.notna(df.at[i,borough]) else ""
             z=str(zip3.at[i])
-            if b in known and z in {"103","104","112"} and z not in known[b]:
+            if b in allowed and (z not in all_prefixes or z not in allowed[b]):
                 findings.append({"row":str(i),"check":"zip_borough_mismatch","column":str(zipc),"detail":"ZIP3 prefix conflicts with broad borough mapping; verify against authoritative ZIP reference"})
     complaint,desc=_col(df,"complaint_type"),_col(df,"descriptor")
     if complaint and desc:
