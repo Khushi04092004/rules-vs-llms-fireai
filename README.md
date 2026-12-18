@@ -24,7 +24,7 @@ python scripts/run_all.py
 No API key is needed for deterministic tests. Gemini-backed paths fail closed with a clear configuration error when the key is absent. Never commit `.env`.
 
 ## Data
-Project B expects a CSV export of NYC 311 Service Requests created in calendar year 2023. Download it from the NYC Open Data dataset referenced by the assignment and place it at `data/nyc_311_2023.csv`. Large files should be processed in chunks. The repository does not bundle the full dataset.
+Download the official calendar-year 2023 extract with `python scripts/download_nyc_311.py`. It streams pages into `data/nyc_311_2023.csv` rather than keeping the full response in memory. Profile it with `python scripts/profile_nyc_311.py --input data/nyc_311_2023.csv`. The dataset is intentionally not committed. The source is NYC Open Data dataset `erm2-nwe9`; the dataset is updated over time, so record the extraction date alongside any reported profile.\n\nRun the data-quality pipeline with `python scripts/run_project_b.py --input data/nyc_311_2023.csv`. Add `--llm` only when `GEMINI_API_KEY` is configured.
 
 ## Important limitations
 - This is an engineering research implementation, not tax advice.
