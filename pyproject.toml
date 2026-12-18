@@ -15,7 +15,8 @@ dependencies = [
   "pydantic>=2.6",
   "scikit-learn>=1.4",
   "rapidfuzz>=3.6",
-  "jsonschema>=4.21"
+  "jsonschema>=4.21",
+  "requests>=2.31"
 ]
 
 [project.optional-dependencies]
