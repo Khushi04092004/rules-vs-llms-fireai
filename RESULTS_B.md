@@ -2,9 +2,27 @@
 
 ## Dataset
 
-Source: NYC Open Data, **311 Service Requests from 2020 to Present**, dataset ID `erm2-nwe9`: https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9
+Source: NYC Open Data, **311 Service Requests from 2020 to Present**, dataset ID `erm2-nwe9`: https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-Present/erm2-nwe9
 
-The repository includes a streaming downloader for rows with `created_date` in calendar year 2023 and a raw-data profiler. The full dataset is not committed. Because NYC Open Data is updated over time, record the extraction date and preserve the exact CSV used for every benchmark.
+A reproducible GitHub Actions sample run successfully downloaded and processed 10,000 records from calendar year 2023. The sample is ordered by `created_date, unique_key` and therefore represents the earliest records in the year, not a random or statistically representative sample. The full dataset is not committed. Because NYC Open Data is updated over time, record the extraction date and preserve the exact CSV used for every benchmark.
+
+- Successful benchmark run: https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/runs/50353067697
+- Artifact containing profile and hybrid findings JSON (30-day retention): https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/runs/50353067697/artifacts
+
+## Initial measured sample profile
+
+| Metric | Observed value |
+|---|---:|
+| Rows processed | 10,000 |
+| Columns | 44 |
+| Exact duplicate rows | 0 |
+| Unparseable created dates | 0 |
+| Unparseable closed dates | 0 |
+| Closed-before-created records | 0 |
+| Latitude out of global range | 0 |
+| Longitude out of global range | 0 |
+
+These are profile checks on this sample only. A zero count does not establish that the full-year dataset is clean.
 
 ## Implemented components
 
@@ -14,9 +32,9 @@ The repository includes a streaming downloader for rows with `created_date` in c
 - Statistical detector: null-rate spikes, numeric tails, duplicate and repeated-signature signals.
 - Optional Gemini review, disabled unless explicitly requested and configured.
 
-## Measurements
+## Measurements still outstanding
 
-No NYC 311 extract has yet been downloaded and profiled in this environment. Therefore there are **no measured raw-data issue counts, detection rates, false-alarm rates, laptop throughput, or per-million-row costs** to report. The corruption injector and detectors have unit tests, but synthetic unit tests are not a substitute for the required clean/corrupted batch benchmark.
+The 10,000-row sample pipeline completed and generated profile/findings JSON artifacts. However, the current run is a smoke-test and initial profile, not a labelled clean/corrupted benchmark. There are **no validated detection precision/recall, false-alarm rates, laptop throughput, or per-million-row cost measurements** to report. The full calendar-year extract has not yet been profiled end-to-end. Synthetic unit tests are not a substitute for a labelled real-data benchmark.
 
 | Problem family | Rules | Statistical/ML | LLM |
 |---|---|---|---|
@@ -27,7 +45,7 @@ No NYC 311 extract has yet been downloaded and profiled in this environment. The
 
 ## Hybrid design
 
-Run deterministic checks on every row, batch statistics on each batch, and use Gemini only for a small sample of flagged records. LLM output is treated as a review signal, not an authoritative mutation. No end-to-end cost or latency claim is made until measured on the actual 2023 extract.
+Run deterministic checks on every row, batch statistics on each batch, and use Gemini only for a small sample of flagged records. LLM output is treated as a review signal, not an authoritative mutation. No end-to-end cost or latency claim is made until measured on the full 2023 extract.
 
 ## Scale design
 
