@@ -28,6 +28,9 @@ Download the official calendar-year 2023 extract with `python scripts/download_n
 
 Run the data-quality pipeline with `python scripts/run_project_b.py --input data/nyc_311_2023.csv`. Add `--llm` only when `GEMINI_API_KEY` is configured.
 
+### Gemini-assisted evaluation (manual, API-key required)
+A separate [Gemini NYC 311 evaluation workflow](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/workflows/gemini-nyc311-evaluation.yml) is available under **Actions**. Add the repository Actions secret named `GEMINI_API_KEY`, open that workflow, choose **Run workflow**, and start it on `main`. It downloads the same reproducible 10,000-record sample, runs the hybrid pipeline with Gemini review enabled (up to 25 candidate records), and uploads the JSON output as an artifact. The workflow is manual so API usage is not triggered on every push. A configured secret is not evidence of a successful LLM run; report Gemini results only after the workflow completes successfully and its artifact is inspected.
+
 ### Reproducible GitHub Actions sample benchmark
 The workflow [NYC 311 sample benchmark](https://github.com/Khushi04092004/rules-vs-llms-fireai/actions/workflows/nyc311-sample.yml) downloads 10,000 records from calendar year 2023, profiles them, runs the hybrid rule/statistical checks, and uploads JSON outputs as a workflow artifact.
 
